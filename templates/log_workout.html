@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}Log Workout — Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Log Workout</h2>
+    <p>Record your exercises, sets, reps, and weights.</p>
+</div>
+
+<form method="POST" action="{{ url_for('log_workout_post') }}" id="workoutForm">
+    <div class="row g-3 mb-4 fade-in">
+        <div class="col-md-4">
+            <label class="form-label">Session Date</label>
+            <input type="date" class="form-control" name="date" value="{{ today }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Total Duration (minutes)</label>
+            <input type="number" class="form-control" name="duration" min="1" step="0.5" placeholder="e.g. 60" required>
+        </div>
+    </div>
+
+    <h5 style="color: var(--text-secondary); margin-bottom: 16px;">
+        <i class="bi bi-list-check me-2"></i>Exercises
+    </h5>
+
+    <div id="exerciseContainer">
+        <div class="exercise-row fade-in" data-index="0">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="exercise-number">EXERCISE 1</span>
+                <button type="button" class="btn btn-danger-custom btn-sm remove-exercise" style="display:none;">
+                    <i class="bi bi-x-lg"></i> Remove
+                </button>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="form-label">Exercise Name</label>
+                    <input type="text" class="form-control" name="exercise[]" list="exercise-list" placeholder="e.g. Bench Press" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Sets</label>
+                    <input type="number" class="form-control sets-input" name="sets[]" min="1" placeholder="3" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Reps</label>
+                    <input type="number" class="form-control reps-input" name="reps[]" min="1" placeholder="10" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Weight (kg)</label>
+                    <input type="number" class="form-control weight-input" name="weight[]" min="0" step="0.5" placeholder="0" required>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="volume-display" style="padding-bottom: 10px;">
+                        Volume: <span class="volume-value">0</span> kg
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3 mb-4">
+        <button type="button" class="btn btn-outline-custom" id="addExercise">
+            <i class="bi bi-plus-circle me-2"></i>Add Exercise
+        </button>
+    </div>
+
+    <button type="submit" class="btn btn-primary-custom btn-lg">
+        <i class="bi bi-check2-circle me-2"></i>Log Workout
+    </button>
+</form>
+
+<datalist id="exercise-list">
+    {% for name in exercise_names %}
+    <option value="{{ name }}">
+    {% endfor %}
+</datalist>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let exerciseCount = 1;
+
+document.getElementById('addExercise').addEventListener('click', () => {
+    exerciseCount++;
+    const container = document.getElementById('exerciseContainer');
+    const firstRow = container.querySelector('.exercise-row');
+    const newRow = firstRow.cloneNode(true);
+
+    newRow.setAttribute('data-index', exerciseCount - 1);
+    newRow.querySelector('.exercise-number').textContent = `EXERCISE ${exerciseCount}`;
+
+    // Clear inputs
+    newRow.querySelectorAll('input').forEach(inp => inp.value = '');
+    newRow.querySelector('.volume-value').textContent = '0';
+
+    // Show remove button
+    const removeBtn = newRow.querySelector('.remove-exercise');
+    removeBtn.style.display = 'inline-block';
+    removeBtn.addEventListener('click', () => {
+        newRow.remove();
+        updateExerciseNumbers();
+    });
+
+    // Attach volume calc
+    attachVolumeCalc(newRow);
+
+    container.appendChild(newRow);
+
+    // Show remove on first row if more than one
+    if (exerciseCount > 1) {
+        const firstRemove = firstRow.querySelector('.remove-exercise');
+        firstRemove.style.display = 'inline-block';
+        if (!firstRemove.dataset.bound) {
+            firstRemove.addEventListener('click', () => {
+                firstRow.remove();
+                updateExerciseNumbers();
+            });
+            firstRemove.dataset.bound = 'true';
+        }
+    }
+});
+
+function updateExerciseNumbers() {
+    const rows = document.querySelectorAll('.exercise-row');
+    exerciseCount = rows.length;
+    rows.forEach((row, i) => {
+        row.querySelector('.exercise-number').textContent = `EXERCISE ${i + 1}`;
+        const removeBtn = row.querySelector('.remove-exercise');
+        removeBtn.style.display = rows.length > 1 ? 'inline-block' : 'none';
+    });
+}
+
+function attachVolumeCalc(row) {
+    const inputs = row.querySelectorAll('.sets-input, .reps-input, .weight-input');
+    inputs.forEach(inp => {
+        inp.addEventListener('input', () => {
+            const sets = parseFloat(row.querySelector('.sets-input').value) || 0;
+            const reps = parseFloat(row.querySelector('.reps-input').value) || 0;
+            const weight = parseFloat(row.querySelector('.weight-input').value) || 0;
+            row.querySelector('.volume-value').textContent = (sets * reps * weight).toLocaleString();
+        });
+    });
+}
+
+// Attach to initial row
+attachVolumeCalc(document.querySelector('.exercise-row'));
+</script>
+{% endblock %}

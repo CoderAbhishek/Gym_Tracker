@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Weekly Summary — Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Weekly Summary</h2>
+    <p>Your most recent complete week at a glance.</p>
+</div>
+
+{% if summary %}
+<div class="fade-in">
+    <!-- Week Header -->
+    <div class="stat-card accent-cyan mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <div class="stat-label">Week</div>
+                <div class="stat-value" style="font-size: 1.3rem;">
+                    {{ summary.week_start }} &mdash; {{ summary.week_end }}
+                </div>
+            </div>
+            <div>
+                {% if "Gain" in summary.trend %}
+                    <span class="trend-gain" style="font-size: 1.1rem; font-weight: 700;">
+                        <i class="bi bi-arrow-up-circle-fill me-1"></i>{{ summary.trend }}
+                    </span>
+                {% elif "Loss" in summary.trend %}
+                    <span class="trend-loss" style="font-size: 1.1rem; font-weight: 700;">
+                        <i class="bi bi-arrow-down-circle-fill me-1"></i>{{ summary.trend }}
+                    </span>
+                {% else %}
+                    <span class="trend-maintain" style="font-size: 1.1rem; font-weight: 700;">
+                        <i class="bi bi-dash-circle-fill me-1"></i>{{ summary.trend }}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Training -->
+        <div class="col-md-4">
+            <div class="summary-section">
+                <h5><i class="bi bi-trophy-fill me-2"></i>Training</h5>
+                <div class="summary-row">
+                    <span class="label">Total Sessions</span>
+                    <span class="value">{{ summary.total_sessions }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">Total Volume</span>
+                    <span class="value">{{ "{:,.0f}".format(summary.total_volume) }} kg</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">New PRs</span>
+                    <span class="value">
+                        {% if summary.new_prs != "None" %}
+                            <span class="pr-badge">{{ summary.new_prs }}</span>
+                        {% else %}
+                            <span style="color: var(--text-muted);">None</span>
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Body Composition -->
+        <div class="col-md-4">
+            <div class="summary-section">
+                <h5><i class="bi bi-speedometer2 me-2"></i>Body Composition</h5>
+                <div class="summary-row">
+                    <span class="label">Start Weight</span>
+                    <span class="value">{{ "%.1f"|format(summary.start_weight) }} kg</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">End Weight</span>
+                    <span class="value">{{ "%.1f"|format(summary.end_weight) }} kg</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">Change</span>
+                    {% set change = summary.end_weight - summary.start_weight %}
+                    <span class="value" style="color: {{ 'var(--accent-green)' if change <= 0 else 'var(--accent-red)' }};">
+                        {{ "%+.1f"|format(change) }} kg
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Energy Balance -->
+        <div class="col-md-4">
+            <div class="summary-section">
+                <h5><i class="bi bi-fire me-2"></i>Energy Balance</h5>
+                <div class="summary-row">
+                    <span class="label">Gym Calories Burned</span>
+                    <span class="value">{{ "{:,.0f}".format(summary.calories_burned_gym) }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">Base Metabolism (Week)</span>
+                    <span class="value">{{ "{:,.0f}".format(summary.bmr_week) }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">Total Expenditure</span>
+                    <span class="value">{{ "{:,.0f}".format(summary.calories_burned_gym + summary.bmr_week) }}</span>
+                </div>
+                <div class="summary-row">
+                    <span class="label">Calories Consumed</span>
+                    <span class="value">{{ "{:,.0f}".format(summary.calories_consumed) }}</span>
+                </div>
+                <div class="summary-row" style="border-bottom: none; padding-top: 12px; border-top: 2px solid var(--border-color);">
+                    <span class="label" style="font-weight: 700; color: var(--text-primary);">Net Balance</span>
+                    <span class="value" style="font-size: 1.1rem; color: {{ 'var(--accent-green)' if summary.net >= 0 else 'var(--accent-red)' }};">
+                        {{ "%+,.0f"|format(summary.net) }} cal
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Button -->
+    <div class="mt-4">
+        <form method="POST" action="{{ url_for('email_summary') }}" style="display: inline;">
+            <button type="submit" class="btn btn-outline-custom">
+                <i class="bi bi-envelope-fill me-2"></i>Email This Summary
+            </button>
+        </form>
+    </div>
+</div>
+
+{% else %}
+<div class="stat-card fade-in" style="text-align: center; padding: 60px 20px;">
+    <i class="bi bi-calendar-x" style="font-size: 3rem; color: var(--text-muted);"></i>
+    <p style="color: var(--text-muted); margin-top: 16px; font-size: 1rem;">
+        Not enough data to generate a weekly summary yet.<br>
+        Start logging workouts, weight, and calories to see your progress here.
+    </p>
+</div>
+{% endif %}
+{% endblock %}

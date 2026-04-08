@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Email Schedule — Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Email Schedule</h2>
+    <p>Configure automatic email delivery of your fitness summary.</p>
+</div>
+
+<div class="row g-4 fade-in">
+    <div class="col-md-6">
+        <form method="POST" action="{{ url_for('schedule_settings_post') }}">
+            <div class="summary-section">
+                <h5><i class="bi bi-clock-fill me-2"></i>Schedule Settings</h5>
+
+                <!-- Enable/Disable Toggle -->
+                <div class="mb-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" role="switch" name="enabled" id="enableSwitch"
+                               {{ 'checked' if config.enabled }} style="cursor: pointer;">
+                        <label class="form-check-label" for="enableSwitch" style="cursor: pointer; font-weight: 600; color: var(--text-primary);">
+                            {{ 'Scheduler Enabled' if config.enabled else 'Scheduler Disabled' }}
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Frequency -->
+                <div class="mb-3">
+                    <label class="form-label">Frequency</label>
+                    <select class="form-select" name="frequency">
+                        {% for key, opt in frequency_options.items() %}
+                        <option value="{{ key }}" {{ 'selected' if config.frequency == key }}>{{ opt.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Time -->
+                <div class="mb-4">
+                    <label class="form-label">Send Time</label>
+                    <input type="time" class="form-control" name="time" value="{{ config.time or '09:00' }}">
+                </div>
+
+                <button type="submit" class="btn btn-primary-custom w-100">
+                    <i class="bi bi-check2-circle me-2"></i>Save Schedule
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Status Panel -->
+    <div class="col-md-6">
+        <div class="summary-section">
+            <h5><i class="bi bi-info-circle-fill me-2"></i>Status</h5>
+
+            <div class="summary-row">
+                <span class="label">Scheduler</span>
+                <span class="value">
+                    {% if config.enabled %}
+                        <span style="color: var(--accent-green);"><i class="bi bi-circle-fill me-1" style="font-size: 0.6rem;"></i>Active</span>
+                    {% else %}
+                        <span style="color: var(--text-muted);"><i class="bi bi-circle-fill me-1" style="font-size: 0.6rem;"></i>Inactive</span>
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="summary-row">
+                <span class="label">Frequency</span>
+                <span class="value">{{ frequency_options[config.frequency].label if config.frequency in frequency_options else 'Not set' }}</span>
+            </div>
+
+            <div class="summary-row">
+                <span class="label">Send Time</span>
+                <span class="value">{{ config.time or 'Not set' }}</span>
+            </div>
+
+            <div class="summary-row">
+                <span class="label">Last Sent</span>
+                <span class="value">
+                    {% if config.last_sent %}
+                        {{ config.last_sent }}
+                    {% else %}
+                        <span style="color: var(--text-muted);">Never</span>
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="summary-row">
+                <span class="label">Next Due</span>
+                <span class="value">
+                    {% if config.next_due and config.enabled %}
+                        <span style="color: var(--accent-cyan);">{{ config.next_due }}</span>
+                    {% else %}
+                        <span style="color: var(--text-muted);">—</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <!-- Info Box -->
+        <div class="stat-card" style="border-top: none; margin-top: 16px;">
+            <div style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.6;">
+                <i class="bi bi-lightbulb-fill me-1" style="color: var(--accent-yellow);"></i>
+                <strong>Note:</strong> The scheduler runs as a background thread inside the Flask app.
+                Emails will only be sent while <code>python app.py</code> is running.
+                For permanent scheduling, consider using Windows Task Scheduler.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('enableSwitch').addEventListener('change', function() {
+    this.nextElementSibling.textContent = this.checked ? 'Scheduler Enabled' : 'Scheduler Disabled';
+});
+</script>
+{% endblock %}

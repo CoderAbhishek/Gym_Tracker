@@ -1,0 +1,4 @@
+.env
+gym_tracker_data.xlsx
+schedule_config.json
+__pycache__/

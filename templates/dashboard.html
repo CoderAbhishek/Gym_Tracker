@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Dashboard</h2>
+    <p>Welcome back, {{ profile.Name }}. Here's your fitness overview.</p>
+</div>
+
+<!-- Stat Cards -->
+<div class="row g-3 mb-4 fade-in">
+    <div class="col-md-3 col-6">
+        <div class="stat-card accent-cyan">
+            <div class="stat-label">Current Weight</div>
+            <div class="stat-value">{{ "%.1f"|format(current_weight) }}<span class="stat-unit">kg</span></div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-card accent-blue">
+            <div class="stat-label">Daily TDEE</div>
+            <div class="stat-value">{{ "%.0f"|format(tdee) }}<span class="stat-unit">cal</span></div>
+            <div class="stat-subtitle">Maintenance calories</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-card {{ 'accent-green' if today_net >= 0 else 'accent-red' }}">
+            <div class="stat-label">Today's Balance</div>
+            <div class="stat-value">{{ "%+.0f"|format(today_net) }}<span class="stat-unit">cal</span></div>
+            <div class="stat-subtitle">
+                {% if today_consumed == 0 %}No calories logged yet{% else %}
+                {{ "%.0f"|format(today_consumed) }} in — {{ "%.0f"|format(tdee + today_burn) }} out
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="stat-card accent-purple">
+            <div class="stat-label">Weekly Volume</div>
+            <div class="stat-value">{{ "{:,.0f}".format(weekly_volume) }}<span class="stat-unit">kg</span></div>
+            <div class="stat-subtitle">{{ weekly_sessions }} session{{ 's' if weekly_sessions != 1 }} this week</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 fade-in">
+    <div class="col-md-6">
+        <div class="chart-card">
+            <h5><i class="bi bi-graph-up me-2"></i>Weight Trend</h5>
+            {% if weight_data %}
+            <canvas id="weightChart" height="220"></canvas>
+            {% else %}
+            <p style="color: var(--text-muted); text-align: center; padding: 40px 0;">
+                No weight data yet. <a href="{{ url_for('log_weight') }}" style="color: var(--accent-cyan);">Log your weight</a> to see trends.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="chart-card">
+            <h5><i class="bi bi-fire me-2"></i>Calorie Intake (Last 14 Days)</h5>
+            {% if calorie_data %}
+            <canvas id="calorieChart" height="220"></canvas>
+            {% else %}
+            <p style="color: var(--text-muted); text-align: center; padding: 40px 0;">
+                No calorie data yet. <a href="{{ url_for('log_calories') }}" style="color: var(--accent-cyan);">Log your calories</a> to see trends.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartDefaults = {
+    color: '#8b949e',
+    borderColor: '#30363d',
+    font: { family: "'Segoe UI', system-ui, sans-serif" }
+};
+
+Chart.defaults.color = chartDefaults.color;
+Chart.defaults.font.family = chartDefaults.font.family;
+
+{% if weight_data %}
+// Weight Trend Chart
+const weightData = {{ weight_data | tojson }};
+new Chart(document.getElementById('weightChart'), {
+    type: 'line',
+    data: {
+        labels: weightData.map(d => d.date),
+        datasets: [{
+            label: 'Weight (kg)',
+            data: weightData.map(d => d.weight),
+            borderColor: '#39d2c0',
+            backgroundColor: 'rgba(57, 210, 192, 0.1)',
+            borderWidth: 2,
+            pointBackgroundColor: '#39d2c0',
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false },
+            tooltip: {
+                backgroundColor: '#161b22',
+                borderColor: '#30363d',
+                borderWidth: 1,
+                titleColor: '#e6edf3',
+                bodyColor: '#e6edf3',
+                callbacks: {
+                    label: ctx => `${ctx.parsed.y} kg`
+                }
+            }
+        },
+        scales: {
+            x: {
+                grid: { color: '#30363d22' },
+                ticks: { maxTicksLimit: 8, maxRotation: 0 }
+            },
+            y: {
+                grid: { color: '#30363d44' },
+                ticks: { callback: v => v + ' kg' }
+            }
+        }
+    }
+});
+{% endif %}
+
+{% if calorie_data %}
+// Calorie Chart
+const calorieData = {{ calorie_data | tojson }};
+const tdeeDaily = {{ tdee_daily }};
+new Chart(document.getElementById('calorieChart'), {
+    type: 'bar',
+    data: {
+        labels: calorieData.map(d => d.date),
+        datasets: [
+            {
+                label: 'Consumed',
+                data: calorieData.map(d => d.calories),
+                backgroundColor: calorieData.map(d =>
+                    d.calories > tdeeDaily ? 'rgba(63, 185, 80, 0.7)' : 'rgba(248, 81, 73, 0.7)'
+                ),
+                borderColor: calorieData.map(d =>
+                    d.calories > tdeeDaily ? '#3fb950' : '#f85149'
+                ),
+                borderWidth: 1,
+                borderRadius: 4
+            },
+            {
+                label: 'TDEE',
+                data: calorieData.map(() => tdeeDaily),
+                type: 'line',
+                borderColor: '#d29922',
+                borderWidth: 2,
+                borderDash: [6, 4],
+                pointRadius: 0,
+                fill: false
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                labels: { boxWidth: 12, padding: 16 }
+            },
+            tooltip: {
+                backgroundColor: '#161b22',
+                borderColor: '#30363d',
+                borderWidth: 1,
+                titleColor: '#e6edf3',
+                bodyColor: '#e6edf3',
+                callbacks: {
+                    label: ctx => `${ctx.dataset.label}: ${Math.round(ctx.parsed.y)} cal`
+                }
+            }
+        },
+        scales: {
+            x: {
+                grid: { color: '#30363d22' },
+                ticks: { maxTicksLimit: 7, maxRotation: 0 }
+            },
+            y: {
+                grid: { color: '#30363d44' },
+                ticks: { callback: v => v.toLocaleString() + ' cal' }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
